@@ -1,0 +1,4 @@
+# Core linux_telemetry module uses Python standard library only (Python 3.10+).
+# Optional tools for extended team integration and testing:
+pytest>=8.0.0
+# opensearch-py>=2.4.0  # optional if switching from urllib bulk sink to SDK

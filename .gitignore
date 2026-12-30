@@ -1,0 +1,14 @@
+# Secrets & local env
+.env
+*.pem
+*.key
+
+# Runtime state & generated demo outputs
+state/
+demo_output/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+*.tmp
