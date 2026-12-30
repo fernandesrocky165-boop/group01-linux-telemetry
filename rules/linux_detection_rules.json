@@ -1,0 +1,145 @@
+{
+  "rule_pack": "group01-linux-telemetry",
+  "owner": "Rocky Tipan Fernandes (2407)",
+  "version": "1.0.0",
+  "description": "8 Linux detection rules contributing to Group 01's 20-rule acceptance target.",
+  "rules": [
+    {
+      "id": "LNX-001",
+      "wazuh_rule_id": "100101",
+      "title": "SSH Brute Force / Invalid User Authentication Failure",
+      "severity": "high",
+      "severity_score": 7,
+      "mitre": ["T1110.001", "T1110.003"],
+      "log_source": "auth",
+      "match": {
+        "event.category": "authentication",
+        "event.outcome": "failure",
+        "tags_contains": "ssh_failed"
+      },
+      "correlation_hint": "Trigger incident when >= 5 failures from same network.src_ip within 120s",
+      "recommended_action": "approval_gated_block_src_ip"
+    },
+    {
+      "id": "LNX-002",
+      "wazuh_rule_id": "100102",
+      "title": "Sudo Privilege Escalation Failure or Sudoers Modification",
+      "severity": "high",
+      "severity_score": 8,
+      "mitre": ["T1548.003"],
+      "log_source": "any",
+      "match": {
+        "any_of": [
+          {"event.action": "sudo_failure"},
+          {"file.path_contains": "/etc/sudoers"},
+          {"event.audit_key": "sudoers_mod"}
+        ]
+      },
+      "correlation_hint": "Escalate immediately if combined with usermod or root login",
+      "recommended_action": "approval_gated_lock_user_account"
+    },
+    {
+      "id": "LNX-003",
+      "wazuh_rule_id": "100103",
+      "title": "Sensitive Credential File Access (/etc/shadow or gshadow)",
+      "severity": "critical",
+      "severity_score": 9,
+      "mitre": ["T1003.008"],
+      "log_source": "auditd",
+      "match": {
+        "any_of": [
+          {"file.path_contains": "/etc/shadow"},
+          {"event.audit_key": "shadow_access"}
+        ]
+      },
+      "correlation_hint": "Correlate with non-root uid accessing shadow file",
+      "recommended_action": "approval_gated_isolate_host"
+    },
+    {
+      "id": "LNX-004",
+      "wazuh_rule_id": "100104",
+      "title": "Cron Persistence Modification",
+      "severity": "medium",
+      "severity_score": 7,
+      "mitre": ["T1053.003"],
+      "log_source": "auditd",
+      "match": {
+        "any_of": [
+          {"file.path_contains": "/etc/crontab"},
+          {"event.audit_key": "cron_mod"}
+        ]
+      },
+      "correlation_hint": "Flag cron writes outside maintenance windows",
+      "recommended_action": "approval_gated_snapshot_and_revert_file"
+    },
+    {
+      "id": "LNX-005",
+      "wazuh_rule_id": "100105",
+      "title": "SSH Authorized Keys Backdoor Modification",
+      "severity": "high",
+      "severity_score": 8,
+      "mitre": ["T1098.004"],
+      "log_source": "auditd",
+      "match": {
+        "any_of": [
+          {"file.path_contains": "authorized_keys"},
+          {"event.audit_key": "ssh_keys_mod"}
+        ]
+      },
+      "correlation_hint": "High-confidence persistence if performed by non-owner uid",
+      "recommended_action": "approval_gated_revoke_ssh_key"
+    },
+    {
+      "id": "LNX-006",
+      "wazuh_rule_id": "100106",
+      "title": "Suspicious Shell / Living-off-the-Land Execution",
+      "severity": "high",
+      "severity_score": 8,
+      "mitre": ["T1059.004", "T1059.006", "T1027"],
+      "log_source": "any",
+      "match": {
+        "any_of": [
+          {"tags_contains": "suspicious_exec"},
+          {"event.audit_key": "suspicious_exec"}
+        ]
+      },
+      "correlation_hint": "Correlate with outbound firewall connections on non-standard ports",
+      "recommended_action": "approval_gated_terminate_process_and_isolate"
+    },
+    {
+      "id": "LNX-007",
+      "wazuh_rule_id": "100107",
+      "title": "Audit Daemon or Security Log Tampering Attempt",
+      "severity": "critical",
+      "severity_score": 10,
+      "mitre": ["T1070.002"],
+      "log_source": "any",
+      "match": {
+        "any_of": [
+          {"mitre_contains": "T1070.002"},
+          {"event.audit_key": "audit_tamper"}
+        ]
+      },
+      "correlation_hint": "Always page SOC lead; defense evasion indicator",
+      "recommended_action": "approval_gated_isolate_host"
+    },
+    {
+      "id": "LNX-008",
+      "wazuh_rule_id": "100108",
+      "title": "Blocked Probe on Sensitive or Suspicious C2 Port",
+      "severity": "medium",
+      "severity_score": 6,
+      "mitre": ["T1046", "T1071"],
+      "log_source": "firewall",
+      "match": {
+        "event.outcome": "failure",
+        "any_of": [
+          {"tags_contains": "sensitive_port_probe"},
+          {"tags_contains": "suspicious_c2_port"}
+        ]
+      },
+      "correlation_hint": "Aggregate by src_ip over 60s to detect port scans",
+      "recommended_action": "approval_gated_block_src_ip"
+    }
+  ]
+}
