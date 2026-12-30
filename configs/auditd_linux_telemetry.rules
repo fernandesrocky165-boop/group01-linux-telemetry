@@ -1,0 +1,34 @@
+# Group 01 – Linux auditd rules for isolated lab VM deployment
+# Owner: Rocky Tipan Fernandes (Intern ID: 2407)
+# Install to: /etc/audit/rules.d/99-group01-soc.rules
+# Reload with: sudo augenrules --load && sudo systemctl restart auditd
+
+# Remove previous rules only during controlled lab setup
+-D
+-b 8192
+
+# 1. Credential & shadow file access (MITRE T1003.008)
+-w /etc/shadow -p rwa -k shadow_access
+-w /etc/gshadow -p rwa -k shadow_access
+-w /etc/passwd -p wa -k iam_mod
+
+# 2. Privilege escalation & sudoers changes (MITRE T1548.003)
+-w /etc/sudoers -p wa -k sudoers_mod
+-w /etc/sudoers.d/ -p wa -k sudoers_mod
+
+# 3. Persistence via cron & SSH authorized_keys (MITRE T1053.003, T1098.004)
+-w /etc/crontab -p wa -k cron_mod
+-w /etc/cron.d/ -p wa -k cron_mod
+-w /etc/cron.daily/ -p wa -k cron_mod
+-w /root/.ssh/authorized_keys -p wa -k ssh_keys_mod
+-w /etc/ssh/sshd_config -p wa -k sshd_config_mod
+
+# 4. Audit / security log tampering (MITRE T1070.002)
+-w /var/log/auth.log -p wa -k audit_tamper
+-w /var/log/audit/audit.log -p wa -k audit_tamper
+-w /sbin/auditctl -p x -k audit_tamper
+-w /usr/sbin/auditctl -p x -k audit_tamper
+
+# 5. Process execution telemetry (64-bit)
+-a always,exit -F arch=b64 -S execve -F euid=0 -k priv_esc
+-a always,exit -F arch=b64 -S execve -F auid>=1000 -F auid!=4294967295 -k user_exec

@@ -1,0 +1,17 @@
+<!-- Group 01 – Wazuh Agent localfile snippet for Linux endpoint VMs -->
+<!-- Add inside <ossec_config> in /var/ossec/etc/ossec.conf on isolated lab hosts -->
+
+<localfile>
+  <log_format>syslog</log_format>
+  <location>/var/log/auth.log</location>
+</localfile>
+
+<localfile>
+  <log_format>audit</log_format>
+  <location>/var/log/audit/audit.log</location>
+</localfile>
+
+<localfile>
+  <log_format>syslog</log_format>
+  <location>/var/log/ufw.log</location>
+</localfile>
